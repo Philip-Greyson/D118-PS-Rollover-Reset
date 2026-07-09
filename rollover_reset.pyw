@@ -27,7 +27,9 @@ print(f'DBUG: Database Username: {DB_UN} |Password: {DB_PW} |Server: {DB_CS}')  
 d118_client_id = os.environ.get("POWERSCHOOL_API_ID")
 d118_client_secret = os.environ.get("POWERSCHOOL_API_SECRET")
 
-FIELDS = {'u_chronicabsenteeism.auto_unex_notified_1': 0, 'u_chronicabsenteeism.auto_unex_notified_2': 0, 'u_chronicabsenteeism.auto_unex_notified_3': 0, 'u_chronicabsenteeism.auto_mh_notified_1': 0, 'u_chronicabsenteeism.auto_mh_notified_2': 0, 'u_chronicabsenteeism.chronicletter_sem1_notified': 0, 'u_chronicabsenteeism.chronicletter_sem1_sent': 0, 'u_chronicabsenteeism.chronicletter_sem2_notified': 0, 'u_chronicabsenteeism.chronicletter_sem2_sent': 0, 'u_chronicabsenteeism.mentalhealth_notified': 0, 'u_chronicabsenteeism.mentalhealth_notified_2': 0, 'u_chronicabsenteeism.mentalhealth_notified_3': 0, 'u_chronicabsenteeism.chronicletter_sem1_date': None, 'u_chronicabsenteeism.chronicletter_sem2_date': None}
+FIELDS = {'u_chronicabsenteeism.auto_unex_notified_1': 0, 'u_chronicabsenteeism.auto_unex_notified_2': 0, 'u_chronicabsenteeism.auto_unex_notified_3': 0, 'u_chronicabsenteeism.auto_mh_notified_1': 0, 'u_chronicabsenteeism.auto_mh_notified_2': 0, 'u_chronicabsenteeism.chronicletter_sem1_notified': 0, 'u_chronicabsenteeism.chronicletter_sem1_sent': 0, 'u_chronicabsenteeism.chronicletter_sem2_notified': 0, 'u_chronicabsenteeism.chronicletter_sem2_sent': 0, 'u_chronicabsenteeism.mentalhealth_notified': 0, 'u_chronicabsenteeism.mentalhealth_notified_2': 0, 'u_chronicabsenteeism.mentalhealth_notified_3': 0, 'u_chronicabsenteeism.chronicletter_sem1_date': None, 'u_chronicabsenteeism.chronicletter_sem2_date': None, 'u_students_extension.studyhall': None}
+
+TABLE_SQL_TO_API = {'u_students_extension': 'u_def_ext_students0'}  # provide a mapping between what the API calls some extension tables and what the SQL tables are really called
 
 def ps_update_custom_field(table: str, field: str, dcid: int, value: any) -> str:
     """Function to do the update of a custom field in a student extension table, so that the large json does not need to be used every time an update is needed elsewhere."""
@@ -83,12 +85,13 @@ if __name__ == '__main__':
                         newValue = FIELDS[tableField]  # get the value for the key
                         # print(f'{tableField}:{newValue}')  # debug, print the key value pairs again which are the table + field names and then their value
                         table = tableField.split('.')[0]  # get the table part of the overall table and field string - the part before the period
+                        tableSQL = TABLE_SQL_TO_API.get(table, table)  # get the SQL name of the table if it is different, otherwise just return the same value
                         field = tableField.split('.')[1]  # get the actual field name - the part after the field
                         print(f'{table} - {field} - {newValue}')
                         if newValue == None:
-                            queryString = f'SELECT studentsdcid, {field} FROM {table} WHERE {field} IS NOT NULL'  # construct the query string to return student DCIDs if they have a value in the field
+                            queryString = f'SELECT studentsdcid, {field} FROM {tableSQL} WHERE {field} IS NOT NULL'  # construct the query string to return student DCIDs if they have a value in the field
                         else:
-                            queryString = f'SELECT studentsdcid, {field} FROM {table} WHERE {field} != {newValue}'  # construct the query string to return just the student DCIDs that dont have a value that we want
+                            queryString = f'SELECT studentsdcid, {field} FROM {tableSQL} WHERE {field} != {newValue}'  # construct the query string to return just the student DCIDs that dont have a value that we want
                         cur.execute(queryString)
                         students = cur.fetchall()
                         if len(students) > 0:
